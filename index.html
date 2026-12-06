@@ -1,1 +1,992 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>محاسبة الحصص السنوية</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-light: #ccfbf1;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --success: #059669;
+      --success-bg: #d1fae5;
+      --indigo: #4338ca;
+      --indigo-bg: #e0e7ff;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Tahoma, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 95px;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 16px 16px 20px;
+      border-bottom-left-radius: 22px;
+      border-bottom-right-radius: 22px;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .header-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .btn-icon-header {
+      background: rgba(255, 255, 255, 0.18);
+      border: none;
+      color: white;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .years-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .years-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .year-chip {
+      background: rgba(255, 255, 255, 0.15);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 7px 16px;
+      border-radius: 99px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .year-chip.active {
+      background: white;
+      color: var(--primary-dark);
+      border-color: white;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    .year-chip.add-year {
+      background: rgba(0, 0, 0, 0.2);
+      border-style: dashed;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--border);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .stat-box.full {
+      grid-column: span 2;
+      background: #f0fdfa;
+      border-color: #99f6e4;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-box.strong-total {
+      grid-column: span 2;
+      background: #eef2ff;
+      border-color: #c7d2fe;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .stat-value.paid { color: var(--success); }
+    .stat-value.rem { color: var(--warning); }
+    .stat-value.total { color: var(--primary-dark); }
+    .stat-value.prior { color: var(--indigo); }
+    .stat-value.grand { color: #1e1b4b; font-size: 1.3rem; }
+
+    .progress-wrap {
+      margin-top: 8px;
+    }
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    .progress-bar {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .share-note {
+      background: #fffbeb;
+      border-right: 3px solid var(--warning);
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: #78350f;
+      margin-top: 12px;
+      font-size: 0.85rem;
+      line-height: 1.4;
+    }
+
+    .btn {
+      border: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.2s;
+    }
+    .btn:active { opacity: 0.75; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      width: 100%;
+      padding: 13px;
+      font-size: 1rem;
+      box-shadow: 0 4px 10px rgba(15, 118, 110, 0.25);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+    }
+
+    .btn-edit {
+      background: var(--warning-bg);
+      color: #b45309;
+    }
+
+    .btn-delete {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .btn-outline {
+      background: white;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .payment-item {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+    }
+
+    .payment-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+
+    .payment-person {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .payment-date {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .payment-amount {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--success);
+      background: var(--success-bg);
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .payment-note {
+      background: #f8fafc;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: #334155;
+      margin: 8px 0;
+      border-right: 3px solid #94a3b8;
+      line-height: 1.4;
+    }
+
+    .payment-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 30px 16px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .fab {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      right: 20px;
+      max-width: 560px;
+      margin: 0 auto;
+      z-index: 40;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      background: white;
+      width: 100%;
+      max-width: 600px;
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      padding: 20px 18px 28px;
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: slideUp 0.22s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .btn-close {
+      background: #f1f5f9;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .helper-text {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+      display: block;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 1rem;
+      background: #f8fafc;
+      color: var(--text);
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: white;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 75px;
+    }
+
+    .backup-tools {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <h1 class="header-title">دفتر حصص الشركاء</h1>
+      <button class="btn-icon-header" onclick="openBackupModal()">⚙️ النسخ الاحتياطي</button>
+    </div>
+    <div class="years-bar" id="yearsBar"></div>
+  </header>
+
+  <div class="container">
+    <div class="card" id="summaryCard">
+      <div class="card-header">
+        <h2 class="card-title" id="yearHeading">ملخص سنة 2027</h2>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm btn-edit" onclick="openShareModal()">✏️ تعديل الحصة والرصيد</button>
+          <button class="btn btn-sm btn-delete" onclick="deleteCurrentYear()" title="حذف السنة">🗑️</button>
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="stat-box full">
+          <div>
+            <span class="stat-label">الحصة الإجمالية المقررة</span>
+            <span class="stat-value total" id="totalShareDisplay">0 $</span>
+          </div>
+          <div style="text-align:left;">
+            <span class="stat-label">تاريخ الإقرار</span>
+            <strong id="shareDateDisplay" style="font-size:0.9rem;">—</strong>
+          </div>
+        </div>
+
+        <div class="stat-box">
+          <span class="stat-label">مجموع الدفعات المستلمة</span>
+          <span class="stat-value paid" id="totalPaidDisplay">0 $</span>
+        </div>
+
+        <div class="stat-box">
+          <span class="stat-label">المتبقي من الحصة (غير المرسل)</span>
+          <span class="stat-value rem" id="remainingDisplay">0 $</span>
+        </div>
+
+        <div class="stat-box">
+          <span class="stat-label">رصيدك السابق في المشروع</span>
+          <span class="stat-value prior" id="priorBalanceDisplay">0 $</span>
+        </div>
+
+        <div class="stat-box">
+          <span class="stat-label">إضافة غير المرسل للرصيد</span>
+          <span class="stat-value rem" id="unreceivedAdditionDisplay">0 $</span>
+        </div>
+
+        <div class="stat-box strong-total">
+          <div>
+            <span class="stat-label">إجمالي رصيدك القوي (السابق + المتبقي)</span>
+            <span class="stat-value grand" id="grandBalanceDisplay">0 $</span>
+          </div>
+          <span style="font-size:0.78rem; color:var(--indigo); font-weight:700;">رصيد تراكمي</span>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-info">
+          <span>نسبة التحصيل من الحصة</span>
+          <span id="percentDisplay">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <div id="shareNoteContainer"></div>
+    </div>
+
+    <div class="card-header" style="margin-top: 20px;">
+      <h3 class="card-title">الدفعات الصغيرة المستلمة (<span id="paymentsCount">0</span>)</h3>
+      <button class="btn btn-sm btn-outline" onclick="copyTextSummary()">📋 نسخ كشف نصي</button>
+    </div>
+
+    <div id="paymentsList"></div>
+  </div>
+
+  <div class="fab">
+    <button class="btn btn-primary" onclick="openPaymentModal()">➕ تسجيل دفعة صغيرة جديدة</button>
+  </div>
+
+  <div class="modal-backdrop" id="shareModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title" id="shareModalTitle">تعديل الحصة والرصيد السابق</h3>
+        <button class="btn-close" onclick="closeModal('shareModal')">✕</button>
+      </div>
+      <form onsubmit="saveShare(event)">
+        <div class="form-group">
+          <label>المبلغ الإجمالي للحصة ($)</label>
+          <input type="number" step="any" id="shareAmountInput" placeholder="مثال: 10000" required />
+        </div>
+        <div class="form-group">
+          <label>رصيدك السابق الموضوع في المشروع يدوياً ($)</label>
+          <input type="number" step="any" id="priorBalanceInput" placeholder="مثال: 2000" />
+          <span class="helper-text">يُضاف تلقائياً إلى المبلغ المتبقي غير المرسل ليعرض إجمالي رصيدك القوي دون تكرار.</span>
+        </div>
+        <div class="form-group">
+          <label>تاريخ تحديد الحصة</label>
+          <input type="date" id="shareDateInput" required />
+        </div>
+        <div class="form-group">
+          <label>ملاحظات حول الحصة أو الشركاء أو الرصيد (اختياري)</label>
+          <textarea id="shareNoteInput" placeholder="مثال: حصة أرباح المشروع لعام 2027 مع رصيد سابق..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">💾 حفظ البيانات</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="paymentModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title" id="paymentModalTitle">تسجيل دفعة جديدة</h3>
+        <button class="btn-close" onclick="closeModal('paymentModal')">✕</button>
+      </div>
+      <form onsubmit="savePayment(event)">
+        <input type="hidden" id="paymentIdInput" />
+        <div class="form-group">
+          <label>اسم الشخص الوسيط / المستلم منه</label>
+          <input type="text" id="paymentPersonInput" placeholder="مثال: أحمد محمد" required />
+        </div>
+        <div class="form-group">
+          <label>مبلغ الدفعة ($)</label>
+          <input type="number" step="any" id="paymentAmountInput" placeholder="مثال: 500" required />
+        </div>
+        <div class="form-group">
+          <label>تاريخ الدفعة</label>
+          <input type="date" id="paymentDateInput" required />
+        </div>
+        <div class="form-group">
+          <label>ملاحظات الدفعة (اختياري)</label>
+          <textarea id="paymentNoteInput" placeholder="مثال: استلمتها كاش، أو عن طريق مكتب الحوالات..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">💾 حفظ الدفعة</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="newYearModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">إضافة سنة مالية جديدة</h3>
+        <button class="btn-close" onclick="closeModal('newYearModal')">✕</button>
+      </div>
+      <form onsubmit="createNewYear(event)">
+        <div class="form-group">
+          <label>السنة (مثال: 2028)</label>
+          <input type="number" id="newYearNumberInput" placeholder="2028" required />
+        </div>
+        <div class="form-group">
+          <label>الحصة الإجمالية لهذه السنة ($)</label>
+          <input type="number" step="any" id="newYearAmountInput" placeholder="10000" required />
+        </div>
+        <div class="form-group">
+          <label>رصيدك السابق في المشروع يدوياً ($)</label>
+          <input type="number" step="any" id="newYearPriorInput" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>تاريخ الحصة</label>
+          <input type="date" id="newYearDateInput" required />
+        </div>
+        <div class="form-group">
+          <label>ملاحظات (اختياري)</label>
+          <textarea id="newYearNoteInput" placeholder="ملاحظات عن حصة هذه السنة..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">✅ إنشاء السنة</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="backupModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">النسخ الاحتياطي ونقل البيانات</h3>
+        <button class="btn-close" onclick="closeModal('backupModal')">✕</button>
+      </div>
+      <p style="font-size:0.9rem; color:var(--muted); line-height:1.5; margin-top:0;">
+        تُحفظ بياناتك تلقائياً داخل هذا المتصفح. يمكنك تنزيل نسخة احتياطية أو استعادتها في أي وقت:
+      </p>
+      <div class="backup-tools">
+        <button class="btn btn-primary" onclick="exportBackup()">⬇️ تنزيل نسخة احتياطية</button>
+        <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">⬆️ استعادة نسخة</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'partners_accounting_mobile_v1';
+
+    let appData = {
+      activeYear: '2027',
+      years: {
+        '2027': {
+          totalAmount: 10000,
+          priorBalance: 0,
+          date: new Date().toISOString().split('T')[0],
+          note: 'حصة المشروع السنوية لعام 2027 - تُسلم عبر دفعات متفرقة',
+          payments: []
+        }
+      }
+    };
+
+    function loadData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          appData = JSON.parse(saved);
+        } catch (e) {
+          console.error('Error loading data', e);
+        }
+      }
+      const yearKeys = Object.keys(appData.years);
+      if (yearKeys.length === 0) {
+        appData.years['2027'] = {
+          totalAmount: 0,
+          priorBalance: 0,
+          date: new Date().toISOString().split('T')[0],
+          note: '',
+          payments: []
+        };
+        appData.activeYear = '2027';
+      } else if (!appData.years[appData.activeYear]) {
+        appData.activeYear = yearKeys[0];
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      render();
+    }
+
+    function formatMoney(num) {
+      return Number(num || 0).toLocaleString('en-US', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      }) + ' $';
+    }
+
+    function render() {
+      const yearsBar = document.getElementById('yearsBar');
+      yearsBar.innerHTML = '';
+
+      const sortedYears = Object.keys(appData.years).sort();
+      sortedYears.forEach(yr => {
+        const btn = document.createElement('button');
+        btn.className = 'year-chip' + (yr === appData.activeYear ? ' active' : '');
+        btn.textContent = 'سنة ' + yr;
+        btn.onclick = () => {
+          appData.activeYear = yr;
+          saveData();
+        };
+        yearsBar.appendChild(btn);
+      });
+
+      const addBtn = document.createElement('button');
+      addBtn.className = 'year-chip add-year';
+      addBtn.textContent = '+ سنة جديدة';
+      addBtn.onclick = openNewYearModal;
+      yearsBar.appendChild(addBtn);
+
+      const current = appData.years[appData.activeYear];
+      document.getElementById('yearHeading').textContent = 'ملخص سنة ' + appData.activeYear;
+
+      const totalShare = Number(current.totalAmount) || 0;
+      const priorBalance = Number(current.priorBalance) || 0;
+      const totalPaid = current.payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+      const remaining = totalShare - totalPaid;
+      const unreceivedAddition = Math.max(0, remaining);
+      const grandBalance = priorBalance + unreceivedAddition;
+
+      document.getElementById('totalShareDisplay').textContent = formatMoney(totalShare);
+      document.getElementById('shareDateDisplay').textContent = current.date || '—';
+      document.getElementById('totalPaidDisplay').textContent = formatMoney(totalPaid);
+      document.getElementById('priorBalanceDisplay').textContent = formatMoney(priorBalance);
+      document.getElementById('unreceivedAdditionDisplay').textContent = formatMoney(unreceivedAddition);
+      document.getElementById('grandBalanceDisplay').textContent = formatMoney(grandBalance);
+
+      const remEl = document.getElementById('remainingDisplay');
+      remEl.textContent = formatMoney(remaining);
+      remEl.style.color = remaining < 0 ? 'var(--danger)' : (remaining === 0 && totalShare > 0 ? 'var(--success)' : 'var(--warning)');
+
+      const percent = totalShare > 0 ? Math.min(100, Math.max(0, (totalPaid / totalShare) * 100)) : 0;
+      document.getElementById('percentDisplay').textContent = percent.toFixed(1) + '%';
+      document.getElementById('progressFill').style.width = percent + '%';
+
+      const shareNoteContainer = document.getElementById('shareNoteContainer');
+      if (current.note && current.note.trim() !== '') {
+        shareNoteContainer.innerHTML = `<div class="share-note"><strong>📝 ملاحظة الشركاء:</strong> ${escapeHtml(current.note)}</div>`;
+      } else {
+        shareNoteContainer.innerHTML = '';
+      }
+
+      const listEl = document.getElementById('paymentsList');
+      document.getElementById('paymentsCount').textContent = current.payments.length;
+
+      if (current.payments.length === 0) {
+        listEl.innerHTML = `<div class="card empty-state">لا توجد دفعات مسجلة لهذه السنة بعد.<br>اضغط على الزر بالأسفل لإضافة أول دفعة.</div>`;
+        return;
+      }
+
+      const sortedPayments = [...current.payments].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      listEl.innerHTML = sortedPayments.map(p => `
+        <div class="payment-item">
+          <div class="payment-top">
+            <div>
+              <div class="payment-person">👤 ${escapeHtml(p.person)}</div>
+              <div class="payment-date">📅 ${p.date}</div>
+            </div>
+            <div class="payment-amount">+ ${formatMoney(p.amount)}</div>
+          </div>
+          ${p.note && p.note.trim() !== '' ? `<div class="payment-note">📝 ${escapeHtml(p.note)}</div>` : ''}
+          <div class="payment-footer">
+            <button class="btn btn-sm btn-edit" onclick="openPaymentModal('${p.id}')">✏️ تعديل</button>
+            <button class="btn btn-sm btn-delete" onclick="deletePayment('${p.id}')">🗑️ حذف</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function openShareModal() {
+      const current = appData.years[appData.activeYear];
+      document.getElementById('shareModalTitle').textContent = 'تعديل حصة ورصيد سنة ' + appData.activeYear;
+      document.getElementById('shareAmountInput').value = current.totalAmount;
+      document.getElementById('priorBalanceInput').value = current.priorBalance || 0;
+      document.getElementById('shareDateInput').value = current.date || new Date().toISOString().split('T')[0];
+      document.getElementById('shareNoteInput').value = current.note || '';
+      openModal('shareModal');
+    }
+
+    function saveShare(e) {
+      e.preventDefault();
+      const current = appData.years[appData.activeYear];
+      current.totalAmount = parseFloat(document.getElementById('shareAmountInput').value) || 0;
+      current.priorBalance = parseFloat(document.getElementById('priorBalanceInput').value) || 0;
+      current.date = document.getElementById('shareDateInput').value;
+      current.note = document.getElementById('shareNoteInput').value.trim();
+      saveData();
+      closeModal('shareModal');
+    }
+
+    function openPaymentModal(paymentId = null) {
+      const current = appData.years[appData.activeYear];
+      if (paymentId) {
+        const p = current.payments.find(item => item.id === paymentId);
+        if (!p) return;
+        document.getElementById('paymentModalTitle').textContent = 'تعديل الدفعة';
+        document.getElementById('paymentIdInput').value = p.id;
+        document.getElementById('paymentPersonInput').value = p.person;
+        document.getElementById('paymentAmountInput').value = p.amount;
+        document.getElementById('paymentDateInput').value = p.date;
+        document.getElementById('paymentNoteInput').value = p.note || '';
+      } else {
+        document.getElementById('paymentModalTitle').textContent = 'تسجيل دفعة جديدة (' + appData.activeYear + ')';
+        document.getElementById('paymentIdInput').value = '';
+        document.getElementById('paymentPersonInput').value = '';
+        document.getElementById('paymentAmountInput').value = '';
+        document.getElementById('paymentDateInput').value = new Date().toISOString().split('T')[0];
+        document.getElementById('paymentNoteInput').value = '';
+      }
+      openModal('paymentModal');
+    }
+
+    function savePayment(e) {
+      e.preventDefault();
+      const current = appData.years[appData.activeYear];
+      const id = document.getElementById('paymentIdInput').value;
+      const person = document.getElementById('paymentPersonInput').value.trim();
+      const amount = parseFloat(document.getElementById('paymentAmountInput').value) || 0;
+      const date = document.getElementById('paymentDateInput').value;
+      const note = document.getElementById('paymentNoteInput').value.trim();
+
+      if (id) {
+        const index = current.payments.findIndex(p => p.id === id);
+        if (index !== -1) {
+          current.payments[index] = { id, person, amount, date, note };
+        }
+      } else {
+        current.payments.push({
+          id: Date.now().toString(),
+          person,
+          amount,
+          date,
+          note
+        });
+      }
+      saveData();
+      closeModal('paymentModal');
+    }
+
+    function deletePayment(id) {
+      if (!confirm('هل أنت متأكد من حذف هذه الدفعة؟ سيتم إعادة المبلغ إلى الرصيد المتبقي.')) return;
+      const current = appData.years[appData.activeYear];
+      current.payments = current.payments.filter(p => p.id !== id);
+      saveData();
+    }
+
+    function openNewYearModal() {
+      const years = Object.keys(appData.years).map(Number);
+      const nextYear = years.length ? Math.max(...years) + 1 : new Date().getFullYear();
+      document.getElementById('newYearNumberInput').value = nextYear;
+      document.getElementById('newYearAmountInput').value = '';
+      document.getElementById('newYearPriorInput').value = '';
+      document.getElementById('newYearDateInput').value = new Date().toISOString().split('T')[0];
+      document.getElementById('newYearNoteInput').value = '';
+      openModal('newYearModal');
+    }
+
+    function createNewYear(e) {
+      e.preventDefault();
+      const yr = document.getElementById('newYearNumberInput').value.trim();
+      if (!yr) return;
+      if (appData.years[yr]) {
+        alert('هذه السنة موجودة بالفعل!');
+        return;
+      }
+      appData.years[yr] = {
+        totalAmount: parseFloat(document.getElementById('newYearAmountInput').value) || 0,
+        priorBalance: parseFloat(document.getElementById('newYearPriorInput').value) || 0,
+        date: document.getElementById('newYearDateInput').value,
+        note: document.getElementById('newYearNoteInput').value.trim(),
+        payments: []
+      };
+      appData.activeYear = yr;
+      saveData();
+      closeModal('newYearModal');
+    }
+
+    function deleteCurrentYear() {
+      const keys = Object.keys(appData.years);
+      if (keys.length <= 1) {
+        alert('لا يمكن حذف السنة الوحيدة الموجودة. يمكنك تعديل بياناتها بدلاً من ذلك.');
+        return;
+      }
+      if (!confirm(`هل أنت متأكد من حذف سنة ${appData.activeYear} وجميع دفعاتها بالكامل؟`)) return;
+      delete appData.years[appData.activeYear];
+      appData.activeYear = Object.keys(appData.years)[0];
+      saveData();
+    }
+
+    function openBackupModal() {
+      openModal('backupModal');
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `محاسبة_الشركاء_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && parsed.years) {
+            appData = parsed;
+            saveData();
+            closeModal('backupModal');
+            alert('تمت استعادة البيانات بنجاح!');
+          } else {
+            alert('ملف غير صالح.');
+          }
+        } catch (err) {
+          alert('حدث خطأ أثناء قراءة الملف.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function copyTextSummary() {
+      const current = appData.years[appData.activeYear];
+      const totalShare = Number(current.totalAmount) || 0;
+      const priorBalance = Number(current.priorBalance) || 0;
+      const totalPaid = current.payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+      const remaining = totalShare - totalPaid;
+      const grandBalance = priorBalance + Math.max(0, remaining);
+
+      let text = `📊 كشف حساب حصة عام ${appData.activeYear}\n`;
+      text += `• الحصة الإجمالية: ${formatMoney(totalShare)} (بتاريخ ${current.date})\n`;
+      if (current.note) text += `• ملاحظة: ${current.note}\n`;
+      text += `• مجموع المستلم: ${formatMoney(totalPaid)}\n`;
+      text += `• المتبقي من الحصة: ${formatMoney(remaining)}\n`;
+      text += `• رصيدك السابق: ${formatMoney(priorBalance)}\n`;
+      text += `• إجمالي رصيدك القوي: ${formatMoney(grandBalance)}\n`;
+      text += `------------------------\n`;
+      text += `تفاصيل الدفعات (${current.payments.length}):\n`;
+
+      current.payments.forEach((p, idx) => {
+        text += `${idx + 1}. ${p.person}: ${formatMoney(p.amount)} (${p.date})`;
+        if (p.note) text += ` - [${p.note}]`;
+        text += `\n`;
+      });
+
+      navigator.clipboard.writeText(text).then(() => {
+        alert('تم نسخ كشف الحساب النصي! يمكنك لصقه الآن في واتساب أو أي تطبيق.');
+      }).catch(() => {
+        alert('تعذر النسخ التلقائي.');
+      });
+    }
+
+    document.querySelectorAll('.modal-backdrop').forEach(modal => {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.remove('open');
+      });
+    });
+
+    loadData();
+    render();
+  </script>
+</body>
+</html>
